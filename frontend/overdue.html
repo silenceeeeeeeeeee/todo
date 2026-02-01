@@ -1,0 +1,58 @@
+<!doctype html>
+<html>
+<head>
+  <title>Overdue Tasks</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+
+</head>
+<body>
+    <nav>
+      <a href="tasks.html">Tasks</a>
+      <a href="projects.html">Projects</a>
+      <a href="analytics.html">Analytics</a>
+      <a href="overdue.html" class="active">Overdue</a>
+
+      <button class="right" onclick="logout()">Logout</button>
+    </nav>
+
+    <div class="card">
+    <h2>Overdue Tasks</h2>
+    <div class="small-margin">Overdue count: <b id="count">0</b></div>
+    <button onclick="load()">Refresh</button>
+    <div id="list" style="margin-top:12px;"></div>
+    </div>
+
+  <script src="app.js"></script>
+    <script>
+    const ownerId = requireLogin();
+
+    function formatDate(iso) {
+        if (!iso) return "—";
+        return new Date(iso).toLocaleDateString();
+    }
+
+    async function load() {
+        const tasks = await api(`/tasks-overdue?ownerId=${ownerId}`);
+
+        document.getElementById("count").textContent = tasks.length;
+
+        document.getElementById("list").innerHTML =
+        tasks.length === 0
+            ? `<div class="small">No overdue tasks</div>`
+            : tasks.map(t => `
+                <div class="card">
+                <div><b>${t.title}</b></div>
+                <div class="small">Deadline: ${formatDate(t.deadline)}</div>
+                <div class="small">Status: ${t.status}</div>
+                </div>
+            `).join("");
+    }
+
+    load();
+    </script>
+
+</body>
+</html>

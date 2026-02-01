@@ -1,0 +1,90 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Projects</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+    <nav>
+      <a href="tasks.html">Tasks</a>
+      <a href="projects.html" class="active">Projects</a>
+      <a href="analytics.html">Analytics</a>
+      <a href="overdue.html">Overdue</a>
+
+      <button class="right" onclick="logout()">Logout</button>
+    </nav>
+  <div class="card">
+    <h2>Projects</h2>
+    <div id="msg" class="error"></div>
+
+    <div class="row">
+      <input id="pname" placeholder="Project name" />
+      <input id="pdeadline" type="date" />
+      <button id="createBtn">Create</button>
+      <button id="refreshBtn">Refresh</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Your Projects</h3>
+    <div id="list"></div>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    setActiveNav("projects");
+    const ownerId = requireLogin();
+
+    function formatDate(iso) {
+      if (!iso) return "";
+      return new Date(iso).toLocaleString();
+    }
+
+    async function loadProjects() {
+      $("msg").textContent = "";
+      $("list").textContent = "Loading...";
+      try {
+        const projects = await api(`/projects?ownerId=${ownerId}`, "GET");
+        if (projects.length === 0) {
+          $("list").textContent = "No projects yet.";
+          return;
+        }
+        $("list").innerHTML = projects.map(p =>
+          `<div class="card">
+             <div><b>${p.name}</b></div>
+             <div class="small">Deadline: ${p.deadline ? formatDate(p.deadline) : "—"}</div>
+             <div class="small">id: ${p._id}</div>
+           </div>`
+        ).join("");
+      } catch (e) {
+        $("list").textContent = "";
+        $("msg").textContent = e.message;
+      }
+    }
+
+    $("createBtn").onclick = async () => {
+      $("msg").textContent = "";
+      try {
+        await api("/projects", "POST", {
+        name: $("pname").value.trim(),
+        ownerId,
+        deadline: $("pdeadline").value || null
+      });
+        $("pname").value = "";
+        $("pdeadline").value = "";
+        await loadProjects();
+      } catch (e) {
+        $("msg").textContent = e.message;
+      }
+    };
+
+    $("refreshBtn").onclick = loadProjects;
+
+    loadProjects();
+  </script>
+</body>
+</html>

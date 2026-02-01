@@ -1,0 +1,50 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Login</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+  <nav>
+    <a href="login.html" class="active">Login</a>
+    <a href="register.html">Register</a>
+  </nav>
+
+  <div class="card">
+    <h2>Login</h2>
+    <div id="msg" class="error"></div>
+
+    <label>Email</label><br />
+    <input id="email" placeholder="email@test.com" class="field"/><br />
+
+    <label>Password</label><br />
+    <input id="password" type="password" class="field"/><br />
+
+    <button id="btn">Login</button>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    setActiveNav("login");
+
+    $("btn").onclick = async () => {
+      $("msg").textContent = "";
+      try {
+        const data = await api("/auth/login", "POST", {
+          email: $("email").value.trim(),
+          password: $("password").value
+        });
+
+        localStorage.setItem("userId", data.userId);
+        window.location.href = "tasks.html";
+      } catch (e) {
+        $("msg").textContent = e.message;
+      }
+    };
+  </script>
+</body>
+</html>

@@ -1,0 +1,191 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Tasks</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+    <nav>
+      <a href="tasks.html" class="active">Tasks</a>
+      <a href="projects.html">Projects</a>
+      <a href="analytics.html">Analytics</a>
+      <a href="overdue.html">Overdue</a>
+
+      <button class="right" onclick="logout()">Logout</button>
+    </nav>
+
+  <div class="card">
+    <h2>Tasks</h2>
+    <div id="msg" class="error"></div>
+
+    <div class="row">
+      <input id="title" placeholder="New task title" />
+      <input id="deadline" type="date"/>
+      <button id="createBtn">Add</button>
+      <button id="refreshBtn">Refresh</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Your Tasks</h3>
+    <div id="list"></div>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    setActiveNav("tasks");
+    const ownerId = requireLogin();
+
+    function formatDate(iso) {
+    if (!iso) return "";
+    return new Date(iso).toLocaleString();
+  }
+
+    async function loadTasks() {
+      $("msg").textContent = "";
+      $("list").textContent = "Loading...";
+      try {
+        const tasks = await api(`/tasks?ownerId=${ownerId}`, "GET");
+        if (tasks.length === 0) {
+          $("list").textContent = "No tasks yet.";
+          return;
+        }
+
+       $("list").innerHTML = tasks.map(t => `
+        <div class="card">
+          <div class="row">
+            <b>${t.title}</b>
+            <span class="small">(${t.status})</span>
+            <span class="small">Deadline: ${t.deadline ? formatDate(t.deadline) : "—"}</span>
+          </div>
+
+          <div class="small">Created: ${formatDate(t.createdAt)}</div>
+
+          <div class="row" style="margin-top:8px;">
+            <select id="status-${t._id}">
+              <option value="todo" ${t.status==="todo"?"selected":""}>todo</option>
+              <option value="doing" ${t.status==="doing"?"selected":""}>doing</option>
+              <option value="done" ${t.status==="done"?"selected":""}>done</option>
+            </select>
+            <button onclick="updateStatus('${t._id}')">Update</button>
+            <button onclick="deleteTask('${t._id}')">Delete</button>
+          </div>
+
+          <!-- NEW: add comment -->
+          <div class="row" style="margin-top:10px;">
+            <input id="comment-${t._id}" placeholder="Add comment..." />
+            <button onclick="addComment('${t._id}')">Add</button>
+          </div>
+
+          <!-- comments list -->
+          <div style="margin-top:8px;">
+            <div class="small"><b>Comments</b></div>
+            ${
+              (t.comments && t.comments.length > 0)
+                ? t.comments.map(c => `
+                    <div class="comment-row">
+                      <span class="small">- ${c.text}</span>
+                      <button class="comment-del" onclick="deleteComment('${t._id}','${c._id}')">✕</button>
+                    </div>
+                  `).join("")
+                : `<div class="small">No comments</div>`
+            }
+          </div>
+
+          <div class="small" style="margin-top:8px;">id: ${t._id}</div>
+        </div>
+      `).join("");
+
+
+
+      } catch (e) {
+        $("list").textContent = "";
+        $("msg").textContent = e.message;
+      }
+    }
+
+    $("createBtn").onclick = async () => {
+      $("msg").textContent = "";
+      try {
+        await api("/tasks", "POST", {
+          title: $("title").value.trim(),
+          ownerId,
+          deadline: $("deadline").value || null
+        });
+        $("title").value = "";
+        $("deadline").value = "";
+        await loadTasks();
+      } catch (e) {
+        $("msg").textContent = e.message;
+      }
+    };
+
+    $("refreshBtn").onclick = loadTasks;
+
+    // functions used by inline onclick
+    window.updateStatus = async (taskId) => {
+      $("msg").textContent = "";
+      try {
+        const newStatus = $(`status-${taskId}`).value;
+        await api(`/tasks/${taskId}`, "PATCH", {
+          ownerId,
+          status: newStatus
+        });
+        await loadTasks();
+      } catch (e) {
+        $("msg").textContent = e.message;
+      }
+    };
+
+    window.addComment = async (taskId) => {
+      $("msg").textContent = "";
+
+      const input = document.getElementById(`comment-${taskId}`);
+      const text = input.value.trim();
+      if (!text) return;
+
+      try {
+        await api(`/tasks/${taskId}`, "PATCH", {
+          ownerId,
+          addCommentText: text
+        });
+        input.value = "";
+        await loadTasks();
+      } catch (e) {
+        $("msg").textContent = e.message;
+      }
+    };
+
+    window.deleteComment = async (taskId, commentId) => {
+      $("msg").textContent = "";
+      try {
+        await api(`/tasks/${taskId}`, "PATCH", {
+          ownerId,
+          removeCommentId: commentId
+        });
+        await loadTasks();
+      } catch (e) {
+        $("msg").textContent = e.message;
+      }
+    };
+
+
+
+    window.deleteTask = async (taskId) => {
+      $("msg").textContent = "";
+      try {
+        await api(`/tasks/${taskId}`, "DELETE", { ownerId });
+        await loadTasks();
+      } catch (e) {
+        $("msg").textContent = e.message;
+      }
+    };
+
+    loadTasks();
+  </script>
+</body>
+</html>

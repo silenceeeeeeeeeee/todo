@@ -1,0 +1,54 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Register</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+  <nav>
+    <a href="login.html">Login</a>
+    <a href="register.html"  class="active">Register</a>
+  </nav>
+
+  <div class="card">
+    <h2>Register</h2>
+    <div id="msg" class="error"></div>
+
+    <label>Name</label><br />
+    <input id="name" placeholder="Your name" class="field"/><br />
+
+    <label>Email</label><br />
+    <input id="email" placeholder="email@test.com" class="field"/><br />
+
+    <label>Password</label><br />
+    <input id="password" type="password" class="field"/><br />
+
+    <button id="btn">Create account</button>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    setActiveNav("register");
+
+    $("btn").onclick = async () => {
+      $("msg").textContent = "";
+      try {
+        await api("/auth/register", "POST", {
+          name: $("name").value.trim(),
+          email: $("email").value.trim(),
+          password: $("password").value
+        });
+        $("msg").className = "success";
+        $("msg").textContent = "Registered! Now login.";
+      } catch (e) {
+        $("msg").className = "error";
+        $("msg").textContent = e.message;
+      }
+    };
+  </script>
+</body>
+</html>
