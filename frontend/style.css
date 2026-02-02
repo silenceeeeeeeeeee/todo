@@ -7,7 +7,6 @@ body {
   color: #222;
 }
 
-/* ---------- NAV ---------- */
 nav {
   display: flex;
   gap: 14px;
@@ -34,7 +33,7 @@ nav a.active {
   margin-left: auto;
 }
 
-/* ---------- CARDS ---------- */
+
 .card {
   background: #ffffff;
   border-radius: 10px;
@@ -43,7 +42,6 @@ nav a.active {
   box-shadow: 0 2px 6px rgba(0,0,0,0.06);
 }
 
-/* ---------- FORMS ---------- */
 input, select {
   padding: 8px 10px;
   border-radius: 6px;
@@ -70,7 +68,7 @@ button:hover {
   background: #4338ca;
 }
 
-/* ---------- LAYOUT ---------- */
+
 .row {
   display: flex;
   gap: 8px;
@@ -78,7 +76,7 @@ button:hover {
   align-items: center;
 }
 
-/* ---------- TEXT ---------- */
+
 .error {
   color: #c62828;
   margin: 8px 0;

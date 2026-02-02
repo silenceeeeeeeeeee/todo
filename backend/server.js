@@ -15,7 +15,6 @@ app.use((req, res, next) => {
 });
 
 
-// -------------------- MODELS (3 collections) --------------------
 const { Schema } = mongoose;
 
 const userSchema = new Schema(
@@ -36,7 +35,7 @@ const projectSchema = new Schema(
   },
   { timestamps: true }
 );
-projectSchema.index({ ownerId: 1, name: 1 }); // compound index
+projectSchema.index({ ownerId: 1, name: 1 });
 
 const commentSchema = new Schema(
   {
@@ -56,19 +55,13 @@ const taskSchema = new Schema(
   },
   { timestamps: true }
 );
-taskSchema.index({ ownerId: 1, status: 1 }); // filter user tasks by status
+taskSchema.index({ ownerId: 1, status: 1 }); 
 
 
 const User = mongoose.model("User", userSchema);
 const Project = mongoose.model("Project", projectSchema);
 const Task = mongoose.model("Task", taskSchema);
 
-// -------------------- AUTH MIDDLEWARE --------------------
-
-
-// -------------------- ROUTES (8+ endpoints) --------------------
-
-// 1) Register
 app.post("/auth/register", async (req, res) => {
   const { name, email, password } = req.body;
   if (!name || !email || !password)
@@ -81,7 +74,7 @@ app.post("/auth/register", async (req, res) => {
   const user = await User.create({ name, email, password });
   res.status(201).json({ id: user._id, name: user.name, email: user.email });
 });
-// 2) Login
+
 app.post("/auth/login", async (req, res) => {
   const { email, password } = req.body;
 
@@ -98,8 +91,6 @@ app.post("/auth/login", async (req, res) => {
   });
 });
 
-
-// 3) Create project
 app.post("/projects", async (req, res) => {
   const { name, ownerId, deadline } = req.body;
   if (!name || !ownerId) {
@@ -114,7 +105,6 @@ app.post("/projects", async (req, res) => {
 });
 
 
-// 4) List projects 
 app.get("/projects", async (req, res) => {
   const { ownerId } = req.query;
   if (!ownerId) return res.status(400).json({ message: "ownerId query required" });
@@ -122,8 +112,7 @@ app.get("/projects", async (req, res) => {
   const projects = await Project.find({ ownerId }).sort({ createdAt: -1 });
   res.json(projects);
 });
-
-// 5) Create task 
+ 
 app.post("/tasks", async (req, res) => {
   const { title, ownerId, deadline } = req.body;
   if (!title || !ownerId) {
@@ -139,7 +128,6 @@ app.post("/tasks", async (req, res) => {
   res.status(201).json(task);
 });
 
-// Get single task
 app.get("/tasks/:id", async (req, res) => {
   const task = await Task.findById(req.params.id);
   if (!task) return res.status(404).json({ message: "Task not found" });
@@ -147,7 +135,6 @@ app.get("/tasks/:id", async (req, res) => {
 });
 
 
-// 6) Read tasks by project 
 app.get("/tasks", async (req, res) => {
   const { ownerId } = req.query;
   if (!ownerId) return res.status(400).json({ message: "ownerId query required" });
@@ -176,7 +163,6 @@ app.patch("/tasks/:taskId/comment", async (req, res) => {
 });
 
 
-// 7) Update task  - $set, $push, $pull
 app.patch("/tasks/:id", async (req, res) => {
   const { id } = req.params;
   const { ownerId, title, status, deadline, addCommentText, removeCommentId } = req.body;
@@ -189,7 +175,6 @@ app.patch("/tasks/:id", async (req, res) => {
   if (deadline) update.$set = { ...(update.$set || {}), deadline: new Date(deadline) };
 
   if (addCommentText) {
-    // comment userId can just be ownerId in this simple version
     update.$push = { comments: { userId: ownerId, text: addCommentText } };
   }
   if (removeCommentId) {
@@ -219,7 +204,6 @@ app.get("/tasks-overdue", async (req, res) => {
 });
 
 
-// 8) Delete task 
 app.delete("/tasks/:id", async (req, res) => {
   const { ownerId } = req.body;
   if (!ownerId) return res.status(400).json({ message: "ownerId required" });
@@ -230,7 +214,7 @@ app.delete("/tasks/:id", async (req, res) => {
   res.json({ message: "Deleted" });
 });
 
-// 9) Aggregation endpoint: counts by status 
+
 app.get("/analytics/user/:ownerId/status-counts", async (req, res) => {
   const ownerId = req.params.ownerId.trim();
 

@@ -61,13 +61,11 @@
 
       const percentDone = total === 0 ? 0 : Math.round((done / total) * 100);
 
-      // overdue = deadline passed AND not done
       const now = new Date();
       const overdue = tasks.filter(t =>
         t.deadline && new Date(t.deadline) < now && t.status !== "done"
       ).length;
 
-      // nearest deadline among not done tasks
       const upcoming = tasks
         .filter(t => t.deadline && t.status !== "done")
         .sort((a, b) => new Date(a.deadline) - new Date(b.deadline))[0];
